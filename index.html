@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Downloader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-6">
+
+    <div class="max-w-md w-full bg-slate-800 rounded-2xl shadow-2xl p-8 border border-slate-700">
+        <h1 class="text-3xl font-bold mb-2 text-center bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+            Media Downloader
+        </h1>
+        <p class="text-slate-400 text-center mb-8 text-sm">Download Instagram & Facebook Content</p>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Video URL</label>
+                <input type="text" id="urlInput" placeholder="Paste link here..." 
+                    class="w-full px-4 py-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all text-white">
+            </div>
+
+            <button onclick="startDownload()" id="dlBtn"
+                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
+                <span>Download Video</span>
+            </button>
+        </div>
+
+        <div id="status" class="mt-6 text-center hidden">
+            <div class="animate-spin inline-block w-6 h-6 border-[3px] border-current border-t-transparent text-blue-500 rounded-full mb-2"></div>
+            <p class="text-sm text-slate-300">Processing... this may take a minute.</p>
+        </div>
+    </div>
+
+    <script>
+        // REPLACE THIS with your actual Render URL
+        const BACKEND_URL = "https://scraping-oq1a.onrender.com";
+
+        async function startDownload() {
+            const url = document.getElementById('urlInput').value;
+            const status = document.getElementById('status');
+            const btn = document.getElementById('dlBtn');
+
+            if (!url) return alert("Please paste a URL first!");
+
+            // Show loading state
+            status.classList.remove('hidden');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+
+            try {
+                // We redirect the browser to the download endpoint
+                // This is the simplest way to trigger a file download
+                window.location.href = `${BACKEND_URL}/download?url=${encodeURIComponent(url)}`;
+                
+                // Keep the loading state for a bit as the backend wakes up
+                setTimeout(() => {
+                    status.classList.add('hidden');
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50');
+                }, 5000);
+
+            } catch (error) {
+                alert("Error starting download");
+                status.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
