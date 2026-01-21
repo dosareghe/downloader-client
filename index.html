@@ -3,69 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Social Downloader</title>
+    <title>MediaLoader Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-900 text-white min-h-screen flex items-center justify-center p-6">
+<body class="bg-slate-900 text-white min-h-screen p-4 flex flex-col items-center">
 
-    <div class="max-w-md w-full bg-slate-800 rounded-2xl shadow-2xl p-8 border border-slate-700">
-        <h1 class="text-3xl font-bold mb-2 text-center bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
-            Media Downloader
-        </h1>
-        <p class="text-slate-400 text-center mb-8 text-sm">Download Instagram & Facebook Content</p>
-
-        <div class="space-y-4">
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Video URL</label>
-                <input type="text" id="urlInput" placeholder="Paste link here..." 
-                    class="w-full px-4 py-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all text-white">
+    <div class="max-w-md w-full mt-10 space-y-6">
+        <div class="bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700">
+            <h1 class="text-2xl font-bold mb-4">Downloader</h1>
+            <div class="flex gap-2 mb-4">
+                <input type="text" id="urlInput" placeholder="Paste link..." 
+                    class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="pasteLink()" class="bg-slate-700 px-4 py-2 rounded-lg text-sm hover:bg-slate-600">Paste</button>
             </div>
-
-            <button onclick="startDownload()" id="dlBtn"
-                class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
-                <span>Download Video</span>
-            </button>
+            <button onclick="fetchPreview()" id="previewBtn" class="w-full bg-blue-600 py-3 rounded-lg font-bold hover:bg-blue-500 transition-all">Get Preview</button>
         </div>
 
-        <div id="status" class="mt-6 text-center hidden">
-            <div class="animate-spin inline-block w-6 h-6 border-[3px] border-current border-t-transparent text-blue-500 rounded-full mb-2"></div>
-            <p class="text-sm text-slate-300">Processing... this may take a minute.</p>
+        <div id="progressContainer" class="hidden w-full bg-slate-800 p-4 rounded-xl">
+            <div class="flex justify-between text-xs mb-2"><span>Downloading...</span><span id="percent">0%</span></div>
+            <div class="w-full bg-slate-900 rounded-full h-2">
+                <div id="progressBar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div id="previewCard" class="hidden bg-slate-800 rounded-2xl overflow-hidden shadow-xl border border-slate-700 animate-in fade-in zoom-in duration-300">
+            <img id="prevImg" src="" class="w-full h-48 object-cover">
+            <div class="p-4">
+                <h3 id="prevTitle" class="font-bold text-lg truncate">Video Title</h3>
+                <p id="prevMeta" class="text-slate-400 text-sm mb-4">Source: Instagram</p>
+                <button onclick="triggerDownload()" class="w-full bg-green-600 py-3 rounded-lg font-bold hover:bg-green-500">Confirm & Download</button>
+            </div>
+        </div>
+        
+        <div class="text-slate-500 text-sm space-y-4 pt-10">
+            <h2 class="text-slate-300 font-bold">Frequently Asked Questions</h2>
+            <details class="bg-slate-800/50 p-3 rounded-lg"><summary class="cursor-pointer">Does it work for private accounts?</summary><p class="mt-2 pl-2">No, only public content is supported without your personal cookies.</p></details>
+            <details class="bg-slate-800/50 p-3 rounded-lg"><summary class="cursor-pointer">Where are files saved?</summary><p class="mt-2 pl-2">They go to your browser's default "Downloads" folder.</p></details>
         </div>
     </div>
 
     <script>
-        // REPLACE THIS with your actual Render URL
-        const BACKEND_URL = "https://scraping-oq1a.onrender.com";
+        const API_BASE = "https://scraping-oq1a.onrender.com";
+        let currentUrl = "";
 
-        async function startDownload() {
+        async function pasteLink() {
+            const text = await navigator.clipboard.readText();
+            document.getElementById('urlInput').value = text;
+        }
+
+        async function fetchPreview() {
             const url = document.getElementById('urlInput').value;
-            const status = document.getElementById('status');
-            const btn = document.getElementById('dlBtn');
-
-            if (!url) return alert("Please paste a URL first!");
-
-            // Show loading state
-            status.classList.remove('hidden');
-            btn.disabled = true;
-            btn.classList.add('opacity-50');
-
+            if (!url) return;
+            currentUrl = url;
+            
+            const btn = document.getElementById('previewBtn');
+            btn.innerText = "Loading...";
+            
             try {
-                // We redirect the browser to the download endpoint
-                // This is the simplest way to trigger a file download
-                window.location.href = `${BACKEND_URL}/download?url=${encodeURIComponent(url)}`;
+                const res = await fetch(`${API_BASE}/preview?url=${encodeURIComponent(url)}`);
+                const data = await res.json();
                 
-                // Keep the loading state for a bit as the backend wakes up
-                setTimeout(() => {
-                    status.classList.add('hidden');
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50');
-                }, 5000);
+                document.getElementById('prevImg').src = data.thumbnail;
+                document.getElementById('prevTitle').innerText = data.title;
+                document.getElementById('prevMeta').innerText = `${data.source} • ${data.duration || 'Video'}`;
+                document.getElementById('previewCard').classList.remove('hidden');
+            } catch (e) { alert("Could not fetch preview."); }
+            btn.innerText = "Get Preview";
+        }
 
-            } catch (error) {
-                alert("Error starting download");
-                status.classList.add('hidden');
-                btn.disabled = false;
-            }
+        function triggerDownload() {
+            const prog = document.getElementById('progressContainer');
+            const bar = document.getElementById('progressBar');
+            prog.classList.remove('hidden');
+            
+            // Artificial progress bar since we're doing a direct redirect
+            let width = 0;
+            const interval = setInterval(() => {
+                if (width >= 95) clearInterval(interval);
+                else {
+                    width += 5;
+                    bar.style.width = width + "%";
+                    document.getElementById('percent').innerText = width + "%";
+                }
+            }, 400);
+
+            window.location.href = `${API_BASE}/download?url=${encodeURIComponent(currentUrl)}`;
         }
     </script>
 </body>
